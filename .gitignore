@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Cloudflare / Wrangler
+.wrangler/
+.dev.vars
+dist/
+# Real wrangler config holds your custom domain + database_id — keep it local.
+# Commit wrangler.toml.example instead.
+wrangler.toml
+
+# Secrets & local config — NEVER commit these
+*.env
+.env
+.env.*
+!.env.example
+*.secret
+secrets.json
+config.local.*
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.log

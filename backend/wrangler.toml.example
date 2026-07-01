@@ -1,0 +1,38 @@
+# Template for wrangler.toml. Copy it and fill in your own values:
+#
+#   cp wrangler.toml.example wrangler.toml
+#
+# The real wrangler.toml is gitignored so your custom domain and D1 database_id
+# stay out of this public repo.
+
+name = "idaho"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+
+# ─── OPTIONAL: custom domain ────────────────────────────────────────────────
+# You do NOT need this. By default the Worker is served at
+# https://idaho.<your-subdomain>.workers.dev, which is enough for every frontend.
+#
+# Only if you want your own hostname (e.g. idaho.example.com): uncomment the
+# block below and set your pattern. The zone must be on your Cloudflare account;
+# on deploy Wrangler auto-creates the DNS record + TLS cert. Note that adding a
+# route disables the *.workers.dev URL unless you also set `workers_dev = true`.
+#
+# If you don't want a custom domain, just leave this commented out.
+#
+# routes = [
+#   { pattern = "idaho.example.com", custom_domain = true }
+# ]
+# ────────────────────────────────────────────────────────────────────────────
+
+# D1 database binding.
+# Create it once with:  wrangler d1 create idaho
+# then paste the returned database_id here.
+[[d1_databases]]
+binding = "DB"
+database_name = "idaho"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+# No secrets live in this file. The bootstrap token used to create boards is set
+# with:  wrangler secret put ADMIN_TOKEN
+# and read at runtime from the environment (env.ADMIN_TOKEN).
