@@ -150,10 +150,14 @@ api.post("/items/:id/move", async (c) => {
   const board = c.get("board");
   const body = await c.req.json().catch(() => ({}));
   if (!isCategory(body.category)) return c.json({ error: "invalid category" }, 400);
+  // `position` is a 1-based slot within the target column; omit it to append.
+  if (body.position !== undefined && !Number.isInteger(body.position)) {
+    return c.json({ error: "position must be a 1-based integer" }, 400);
+  }
   try {
     const item = await db.moveItem(c.env.DB, board.id, c.req.param("id"), {
       category: body.category,
-      position: typeof body.position === "number" ? body.position : undefined,
+      index: typeof body.position === "number" ? body.position : undefined,
     });
     return c.json({ item });
   } catch (e) {

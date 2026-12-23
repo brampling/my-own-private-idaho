@@ -95,9 +95,29 @@ local function afterMutate(ok)
   if ok then M.refresh() end
 end
 
--- Build the submenu for a single item.
-local function itemMenu(item)
+-- Build the submenu for a single item. `pos` is its 1-based slot within its
+-- category and `count` the number of items in that category.
+local function itemMenu(item, pos, count)
   local sub = {}
+
+  -- Reorder within the column (menubar menus can't drag, so use explicit slots).
+  local function moveTo(p)
+    request("POST", "/items/" .. item.id .. "/move",
+      { category = item.category, position = p }, afterMutate)
+  end
+  table.insert(sub, { title = "Position " .. pos .. " of " .. count, disabled = true })
+  table.insert(sub, { title = "⤒ Move to top", disabled = pos <= 1, fn = function() moveTo(1) end })
+  table.insert(sub, { title = "↑ Move up", disabled = pos <= 1, fn = function() moveTo(pos - 1) end })
+  table.insert(sub, { title = "↓ Move down", disabled = pos >= count, fn = function() moveTo(pos + 1) end })
+  table.insert(sub, { title = "⤓ Move to bottom", disabled = pos >= count, fn = function() moveTo(count) end })
+  table.insert(sub, { title = "Move to position…", fn = function()
+    prompt("Move to position", "Slot (1–" .. count .. "):", tostring(pos), function(t)
+      local n = tonumber(t)
+      if n then moveTo(math.floor(n)) end
+    end)
+  end })
+
+  table.insert(sub, { title = "-" })
 
   table.insert(sub, { title = "Edit title…", fn = function()
     prompt("Edit item", "New title:", item.title, function(t)
@@ -160,7 +180,7 @@ local function buildMenu()
     for _, c in ipairs(CATEGORIES) do
       local items = M.board[c] or {}
       table.insert(menu, { title = ICONS[c] .. "  " .. string.upper(c) .. " (" .. #items .. ")", disabled = true })
-      for _, item in ipairs(items) do
+      for idx, item in ipairs(items) do
         local badge = ""
         local todos = item.todos or {}
         if #todos > 0 then
@@ -168,7 +188,7 @@ local function buildMenu()
           for _, td in ipairs(todos) do if td.done then done = done + 1 end end
           badge = string.format("  [%d/%d]", done, #todos)
         end
-        table.insert(menu, { title = "    " .. item.title .. badge, menu = itemMenu(item) })
+        table.insert(menu, { title = "    " .. item.title .. badge, menu = itemMenu(item, idx, #items) })
       end
       table.insert(menu, { title = "-" })
     end

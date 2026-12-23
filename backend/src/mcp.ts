@@ -86,14 +86,25 @@ export const TOOLS: ToolDef[] = [
   {
     name: "move_item",
     description:
-      "Move an item to a different category (inbox, now, next, waiting, done). Appends to the end of the target category.",
+      "Move an item to a category (inbox, now, next, waiting, done) and optionally to a specific slot within it. `position` is a 1-based index (1 = top of the column); omit it to append to the end. The column is renumbered so positions stay 1..n.",
     inputSchema: {
       type: "object",
-      properties: { id: { type: "string" }, category: categoryEnum },
+      properties: {
+        id: { type: "string" },
+        category: categoryEnum,
+        position: {
+          type: "integer",
+          minimum: 1,
+          description: "1-based slot within the target column; omit to append.",
+        },
+      },
       required: ["id", "category"],
     },
     run: (a, { db: d, board }) =>
-      db.moveItem(d, board.id, a.id, { category: requireCategory(a.category) }),
+      db.moveItem(d, board.id, a.id, {
+        category: requireCategory(a.category),
+        index: typeof a.position === "number" ? a.position : undefined,
+      }),
   },
   {
     name: "delete_item",

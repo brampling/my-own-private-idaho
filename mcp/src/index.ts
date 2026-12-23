@@ -101,9 +101,19 @@ server.tool(
 
 server.tool(
   "move_item",
-  "Move an item to a different category (inbox, now, next, waiting, done).",
-  { id: z.string(), category: z.enum(CATEGORIES) },
-  (a) => tool(() => api("POST", `/items/${a.id}/move`, { category: a.category }))()
+  "Move an item to a category (inbox, now, next, waiting, done) and optionally to a specific slot within it. `position` is a 1-based index (1 = top); omit it to append to the end.",
+  {
+    id: z.string(),
+    category: z.enum(CATEGORIES),
+    position: z.number().int().min(1).optional(),
+  },
+  (a) =>
+    tool(() =>
+      api("POST", `/items/${a.id}/move`, {
+        category: a.category,
+        position: a.position,
+      })
+    )()
 );
 
 server.tool(

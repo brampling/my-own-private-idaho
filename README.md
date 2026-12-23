@@ -58,3 +58,5 @@ mint a new one — nothing else is affected.
 ## Roadmap
 
 - Slack integration (a slash command / Claude-in-Slack that talks to the same API).
+- Automated D1 backups — see [`backend/BACKUP.md`](backend/BACKUP.md) (Time Travel
+  + off-platform exports; planned, not yet implemented).

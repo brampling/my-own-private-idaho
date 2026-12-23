@@ -96,7 +96,7 @@ All bodies and responses are JSON. Categories: `inbox`, `now`, `next`, `waiting`
 | POST   | `/items`                | `{title, notes?, category?}` | Defaults to `inbox`.                    |
 | GET    | `/items/:id`            | —                            | Item + its todos.                       |
 | PATCH  | `/items/:id`            | `{title?, notes?}`           | Edit.                                   |
-| POST   | `/items/:id/move`       | `{category, position?}`      | Move; appends if no position.           |
+| POST   | `/items/:id/move`       | `{category, position?}`      | Move to a column; `position` is a 1-based slot within it (clamped), appends if omitted. Renumbers to 1..n. |
 | POST   | `/items/reorder`        | `{category, ids[]}`          | Set order within a category.            |
 | DELETE | `/items/:id`            | —                            | Delete item + its todos.                |
 | POST   | `/items/:id/todos`      | `{text}`                     | Add a checklist entry.                  |

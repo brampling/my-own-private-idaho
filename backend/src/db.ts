@@ -216,24 +216,53 @@ export async function updateItem(
 }
 
 /**
- * Move an item to a category and/or reposition it. When `position` is omitted
- * the item is appended to the end of the target category.
+ * Move an item to a category and, optionally, to a specific slot within it.
+ * `index` is 1-based (1 = top) and is clamped to the column's bounds; when
+ * omitted the item is appended to the end of the target category. The whole
+ * target column is renumbered to clean 1..n positions so ordering never drifts.
  */
 export async function moveItem(
   db: D1Database,
   boardId: string,
   itemId: string,
-  input: { category: Category; position?: number }
+  input: { category: Category; index?: number }
 ): Promise<Item> {
-  const position =
-    input.position ?? (await nextItemPosition(db, boardId, input.category));
-  const res = await db
+  // Confirm the item exists in this board and note its current column.
+  const cur = await db
+    .prepare("SELECT category FROM items WHERE id = ? AND board_id = ?")
+    .bind(itemId, boardId)
+    .first<{ category: Category }>();
+  if (!cur) throw new NotFoundError("item not found");
+
+  // Current order of the target column, excluding the item being moved.
+  const { results } = await db
     .prepare(
-      "UPDATE items SET category = ?, position = ?, updated_at = ? WHERE id = ? AND board_id = ?"
+      "SELECT id FROM items WHERE board_id = ? AND category = ? AND id <> ? ORDER BY position"
     )
-    .bind(input.category, position, now(), itemId, boardId)
-    .run();
-  if (!res.meta.changes) throw new NotFoundError("item not found");
+    .bind(boardId, input.category, itemId)
+    .all();
+  const ids = (results as any[]).map((r) => r.id as string);
+
+  const target =
+    input.index == null
+      ? ids.length // append
+      : Math.max(0, Math.min(ids.length, input.index - 1)); // 1-based -> 0-based, clamped
+  ids.splice(target, 0, itemId);
+
+  await reorderItems(db, boardId, input.category, ids);
+
+  // On a cross-category move, renumber the source column so it stays 1..n
+  // (the moved item left a gap behind).
+  if (cur.category !== input.category) {
+    const { results: srcRows } = await db
+      .prepare(
+        "SELECT id FROM items WHERE board_id = ? AND category = ? ORDER BY position"
+      )
+      .bind(boardId, cur.category)
+      .all();
+    await reorderItems(db, boardId, cur.category, (srcRows as any[]).map((r) => r.id));
+  }
+
   return getItem(db, boardId, itemId);
 }
 
